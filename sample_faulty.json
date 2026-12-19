@@ -1,0 +1,30 @@
+{
+  "name": "Sample Faulty Wishbone (Test Error Finder)",
+  "type": "double_wishbone",
+  "unit": "mm",
+  "params": {
+    "wheelRadius": 250,
+    "tireWidth": 195,
+    "staticCamberDeg": 0.2,
+    "staticToeDeg": 0.0,
+    "jounceTravelMm": 75,
+    "reboundTravelMm": 75,
+    "wheelbaseMm": 1600,
+    "cgHeightMm": 340,
+    "sprungMassKg": 110,
+    "springRateNmm": 35
+  },
+  "points": {
+    "UF": [-110, 140, 355],
+    "UR": [110, 140, 350],
+    "UBJ": [-22, 515, 340],
+    "LF": [-140, 310, 165],
+    "LR": [130, 310, 160],
+    "LBJ": [5, 480, 130],
+    "TRI": [95, 210, 245],
+    "TRO": [95, 505, 160],
+    "SHK_TOP": [0, 280, 480],
+    "SHK_BOT": [0, 365, 155],
+    "WC": [0, 610, 250]
+  }
+}

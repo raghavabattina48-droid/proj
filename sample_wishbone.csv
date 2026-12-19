@@ -1,0 +1,17 @@
+# Sample Front Double Wishbone Design (CSV Format)
+# Drag and drop this file into SuspLab to test file reading!
+name = Sample Custom FSAE Front
+type = double_wishbone
+unit = mm
+Point, X, Y, Z
+UF, -120, 290, 292
+UR, 135, 290, 300
+UBJ, 18, 530, 325
+LF, -155, 225, 118
+LR, 145, 225, 122
+LBJ, -4, 558, 125
+TRI, 95, 240, 154.3
+TRO, 95, 535, 165
+SHK_TOP, 10, 275, 445
+SHK_BOT, 0, 465, 130
+WC, 0, 600, 228.6

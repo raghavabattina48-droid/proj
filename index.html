@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuspLab — Suspension Design Analyzer &amp; MATLAB Plotter</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Header Toolbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">SL</div>
+      <div>
+        <div class="brand-title">SuspLab — Suspension Analyzer</div>
+        <div class="brand-sub">3D Kinematics • Error Finder • Plain-English Explanations • MATLAB Graphs</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <select id="presetSelect" class="preset-select" title="Load a built-in suspension design"></select>
+      <button id="btnTheme" class="btn" title="Switch MATLAB figure theme between Light (Classic) and Dark">MATLAB Light</button>
+      <button id="btnExportPNG" class="btn" title="Export 2x3 MATLAB Subplot Sheet as High-Res PNG">Export PNG</button>
+      <button id="btnExportM" class="btn btn-primary" title="Export runnable MATLAB (.m) script">Export .m</button>
+      <button id="btnExportCSV" class="btn" title="Export kinematic sweep table as CSV">CSV</button>
+      <button id="btnExportJSON" class="btn" title="Save current design hardpoints as JSON">Save JSON</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Sidebar: File Reader, Parameters, Hardpoints -->
+    <aside class="sidebar">
+      <!-- Design Reader / Importer -->
+      <section class="card">
+        <div class="card-title">
+          <span>1. Read Design File</span>
+          <select id="importUnit" style="background:#0f151f;color:#cfe3ff;border:1px solid #304058;border-radius:4px;font-size:10px;padding:1px 4px;">
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+            <option value="m">m</option>
+            <option value="in">in</option>
+          </select>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-main">Drop design file here or click to browse</div>
+          <div class="dropzone-sub">SolidWorks <strong>.STEP/.IGES/.SLDCRV/.DXF</strong> • ANSYS <strong>.CDB/.INP/.MAC/.XML</strong> • <strong>.CSV/.JSON</strong></div>
+          <input id="fileInput" type="file" accept=".json,.csv,.tsv,.txt,.dat,.sus,.pts,.dxf,.step,.stp,.iges,.igs,.sldcrv,.xyz,.stl,.cdb,.inp,.mac,.anf,.xml,.sldprt,.sldasm,.wbpj,.wbpz,.rst" style="display:none" />
+        </div>
+
+        <div class="cad-source-row">
+          <button id="btnOpenSW" class="btn btn-sm cad-btn sw-btn" title="Import from SolidWorks (STEP, IGES, XYZ Curve, DXF, CSV)">
+            <span class="cad-dot sw-dot"></span>SolidWorks
+          </button>
+          <button id="btnOpenANSYS" class="btn btn-sm cad-btn ansys-btn" title="Import from ANSYS (CDB, INP, MAC, XML, CSV)">
+            <span class="cad-dot ansys-dot"></span>ANSYS
+          </button>
+        </div>
+
+        <div class="import-actions">
+          <button id="btnPasteModal" class="btn btn-sm">Paste Points</button>
+          <button id="btnLoadFaulty" class="btn btn-sm" title="Load an intentionally flawed design to test error detection">Demo Errors</button>
+          <button id="btnSampleCSV" class="btn btn-sm" title="Download sample CSV template">Sample CSV</button>
+        </div>
+
+        <div id="importStatus" class="import-status"></div>
+      </section>
+
+      <!-- Suspension Type & Vehicle Parameters -->
+      <section class="card">
+        <div class="card-title"><span>2. Design Type &amp; Parameters</span></div>
+        <div class="form-grid">
+          <div class="form-field full">
+            <label for="designName">Design Name</label>
+            <input id="designName" type="text" />
+          </div>
+          <div class="form-field full">
+            <label for="suspType">Suspension Architecture</label>
+            <select id="suspType">
+              <option value="double_wishbone">Double Wishbone (SLA)</option>
+              <option value="pushrod_wishbone">Pushrod / Pullrod Wishbone</option>
+              <option value="macpherson">MacPherson Strut</option>
+              <option value="trailing_arm">Trailing / Semi-Trailing Arm</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="pWheelRadius">Tire Radius [mm]</label>
+            <input id="pWheelRadius" type="number" step="0.5" />
+          </div>
+          <div class="form-field">
+            <label for="pTireWidth">Tire Width [mm]</label>
+            <input id="pTireWidth" type="number" step="5" />
+          </div>
+          <div class="form-field">
+            <label for="pStaticCamber">Static Camber [°]</label>
+            <input id="pStaticCamber" type="number" step="0.1" />
+          </div>
+          <div class="form-field">
+            <label for="pStaticToe">Static Toe [°] (+in)</label>
+            <input id="pStaticToe" type="number" step="0.05" />
+          </div>
+          <div class="form-field">
+            <label for="pJounce">Jounce Travel [mm]</label>
+            <input id="pJounce" type="number" step="5" />
+          </div>
+          <div class="form-field">
+            <label for="pRebound">Rebound Travel [mm]</label>
+            <input id="pRebound" type="number" step="5" />
+          </div>
+          <div class="form-field">
+            <label for="pSpringRate">Spring Rate [N/mm]</label>
+            <input id="pSpringRate" type="number" step="1" />
+          </div>
+          <div class="form-field">
+            <label for="pSprungMass">Corner Mass [kg]</label>
+            <input id="pSprungMass" type="number" step="5" />
+          </div>
+          <div class="form-field">
+            <label for="pWheelbase">Wheelbase [mm]</label>
+            <input id="pWheelbase" type="number" step="10" />
+          </div>
+          <div class="form-field">
+            <label for="pCGHeight">CG Height [mm]</label>
+            <input id="pCGHeight" type="number" step="5" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Hardpoints Editor -->
+      <section class="card">
+        <div class="card-title">
+          <span>3. Suspension Hardpoints [mm]</span>
+          <span style="font-size:9.5px;font-weight:500;">Live Edit</span>
+        </div>
+        <table class="hp-table">
+          <thead>
+            <tr>
+              <th>Point</th>
+              <th>X (+Rear)</th>
+              <th>Y (+Out)</th>
+              <th>Z (+Up)</th>
+            </tr>
+          </thead>
+          <tbody id="hpTableBody"></tbody>
+        </table>
+        <div class="coord-note">
+          Frame: <strong>X</strong> rearward (axle = 0), <strong>Y</strong> outboard from centerline (0 = chassis mid-plane), <strong>Z</strong> upward from ground (0 = road). Hover any point code for its description.
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Main Workspace -->
+    <main class="main">
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="overview">
+          Diagnostics &amp; Outcomes
+          <span id="badgeCrit" class="tab-badge crit" style="display:none">0</span>
+          <span id="badgeWarn" class="tab-badge warn" style="display:none">0</span>
+        </button>
+        <button class="tab-btn" data-tab="plots">MATLAB Graphs (7)</button>
+        <button class="tab-btn" data-tab="viewer">2D / 3D Kinematics Viewer</button>
+        <button class="tab-btn" data-tab="data">Data Table &amp; MATLAB .m</button>
+      </nav>
+
+      <!-- Tab 1: Overview & Diagnostics -->
+      <section id="tab-overview" class="tab-content active">
+        <div class="hero-grid">
+          <div class="card score-card">
+            <div id="scoreRing" class="score-ring">
+              <div class="score-ring-inner">
+                <div id="scoreNum" class="score-num">--</div>
+                <div class="score-of">/ 100</div>
+              </div>
+            </div>
+            <div id="scoreGrade" class="score-grade">Computing...</div>
+            <div id="scoreCounts" class="score-counts"></div>
+          </div>
+
+          <div class="card summary-card">
+            <div>
+              <div class="card-title" style="margin-bottom:6px;">Plain-English Outcome Summary</div>
+              <div id="execSummary" class="exec-summary">Load or edit a suspension design to inspect errors, outcomes, and recommendations.</div>
+            </div>
+            <div id="subscoreGrid" class="subscore-grid"></div>
+          </div>
+        </div>
+
+        <div id="kpiGrid" class="kpi-grid"></div>
+
+        <div class="diag-toolbar">
+          <div style="font-weight:700;font-size:13.5px;">Automated Error Finder &amp; Engineering Explanations</div>
+          <div class="filter-pills">
+            <button class="btn btn-sm active" data-filter="all">All</button>
+            <button class="btn btn-sm" data-filter="critical">Critical</button>
+            <button class="btn btn-sm" data-filter="warning">Warnings</button>
+            <button class="btn btn-sm" data-filter="pass">Passing</button>
+          </div>
+        </div>
+        <div id="findingList" class="finding-list"></div>
+      </section>
+
+      <!-- Tab 2: MATLAB Graphs -->
+      <section id="tab-plots" class="tab-content">
+        <div class="plot-toolbar">
+          <div class="plot-toolbar-group">
+            <strong style="font-size:12px;">MATLAB Figure Controls:</strong>
+            <label class="toggle-chip"><input id="chkGrid" type="checkbox" checked /> Major Grid</label>
+            <label class="toggle-chip"><input id="chkMinor" type="checkbox" checked /> Minor Grid</label>
+            <label class="toggle-chip"><input id="chkMarkers" type="checkbox" /> Data Markers</label>
+          </div>
+          <div class="plot-toolbar-group">
+            <span style="font-size:11px;color:var(--muted);">Hover any graph for yellow MATLAB Data Tip</span>
+            <button id="btnSheetPNG" class="btn btn-sm btn-primary">Download 2×3 Sheet (PNG)</button>
+          </div>
+        </div>
+        <div id="matlabGrid" class="matlab-grid"></div>
+      </section>
+
+      <!-- Tab 3: 2D / 3D Kinematics Viewer -->
+      <section id="tab-viewer" class="tab-content">
+        <div class="viewer-layout">
+          <div class="viewer-box">
+            <div class="viewer-bar">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button class="btn btn-sm active" data-view="front">Front View</button>
+                <button class="btn btn-sm" data-view="side">Side View</button>
+                <button class="btn btn-sm" data-view="top">Top View</button>
+                <button class="btn btn-sm" data-view="3d">3D Orbit</button>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;">
+                <label class="toggle-chip"><input id="chkIC" type="checkbox" checked /> IC / RC Lines</label>
+                <label class="toggle-chip"><input id="chkLabels" type="checkbox" checked /> Labels</label>
+                <label class="toggle-chip"><input id="chkMirror" type="checkbox" checked /> Full Axle</label>
+              </div>
+            </div>
+            <div class="viewer-canvas-wrap">
+              <canvas id="viewerCanvas"></canvas>
+            </div>
+            <div class="anim-bar">
+              <button id="btnPlay" class="btn btn-sm btn-primary" style="min-width:68px;">Play</button>
+              <button id="btnResetPose" class="btn btn-sm">Static</button>
+              <input id="animSlider" type="range" min="0" max="100" value="50" />
+              <div id="animVal" class="anim-val">0.0 mm</div>
+            </div>
+          </div>
+
+          <div class="viewer-side-plots">
+            <div class="viewer-box">
+              <div class="viewer-bar" style="padding:5px 10px;font-size:11.5px;font-weight:700;">Live Camber Tracking</div>
+              <div class="mini-fig-wrap"><canvas id="miniCamberCanvas"></canvas></div>
+            </div>
+            <div class="viewer-box">
+              <div class="viewer-bar" style="padding:5px 10px;font-size:11.5px;font-weight:700;">Live Bump Steer Tracking</div>
+              <div class="mini-fig-wrap"><canvas id="miniToeCanvas"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Data Table & MATLAB .m Script -->
+      <section id="tab-data" class="tab-content">
+        <div class="data-split">
+          <div class="card">
+            <div class="card-title">
+              <span>Kinematic Sweep Data Table</span>
+              <button id="btnCopyCSV" class="btn btn-sm">Copy CSV</button>
+            </div>
+            <div class="sweep-table-wrap">
+              <table class="sweep-table" id="sweepTable"></table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>Auto-Generated Runnable MATLAB / GNU Octave Script (.m)</span>
+              <div style="display:flex;gap:6px;">
+                <button id="btnCopyM" class="btn btn-sm">Copy Code</button>
+                <button id="btnDlM" class="btn btn-sm btn-primary">Download .m</button>
+              </div>
+            </div>
+            <pre id="matlabCodeBox" class="code-box"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Paste Points Modal -->
+  <div id="pasteModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span>Paste Suspension Points (CSV / Excel / Key-Value / JSON)</span>
+        <button id="btnClosePaste" class="btn btn-sm">Close</button>
+      </div>
+      <div class="modal-body">
+        <div style="font-size:12px;color:var(--muted);">
+          Paste coordinates in any format — <code>UF, -120, 290, 292</code>, <code>Upper Front = -120 290 292</code>, spreadsheet columns, or JSON. Units selected in the sidebar dropdown.
+        </div>
+        <textarea id="pasteTextarea" placeholder="name = My Custom Front Wishbone
+type = double_wishbone
+unit = mm
+UF, -120, 290, 292
+UR,  135, 290, 300
+UBJ,  18, 530, 325
+LF, -155, 225, 118
+LR,  145, 225, 122
+LBJ,  -4, 558, 125
+TRI,  95, 240, 154.3
+TRO,  95, 535, 165
+SHK_TOP, 10, 275, 445
+SHK_BOT,  0, 465, 130
+WC,   0, 600, 228.6"></textarea>
+        <div id="pasteStatus" class="import-status"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="btnPasteSample" class="btn">Insert Example</button>
+        <button id="btnApplyPaste" class="btn btn-primary">Parse &amp; Analyze</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SolidWorks / ANSYS Dedicated Import Modal -->
+  <div id="cadGuideModal" class="modal-backdrop">
+    <div class="modal" style="width:min(640px,100%)">
+      <div class="modal-head">
+        <span id="cadGuideTitle">Import from SolidWorks</span>
+        <button id="btnCloseCadGuide" class="btn btn-sm">Close</button>
+      </div>
+      <div class="modal-body">
+        <div id="cadGuideSteps" class="guide-box"></div>
+        <div id="cadDropzone" class="dropzone" style="padding:20px 14px;">
+          <div id="cadDropMain" class="dropzone-main">Drop your file here or click to browse</div>
+          <div id="cadDropSub" class="dropzone-sub"></div>
+          <input id="cadFileInput" type="file" style="display:none" />
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+          <label class="toggle-chip" style="color:var(--text);">
+            Default Coordinate Frame:
+            <select id="cadGuideAxis" style="background:#0f151f;color:#cfe3ff;border:1px solid #304058;border-radius:4px;padding:3px 6px;font-size:11px;margin-left:4px;"></select>
+          </label>
+          <button id="btnLoadCadSample" class="btn btn-sm">Load Built-In Sample</button>
+        </div>
+        <div id="cadGuideStatus" class="import-status"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAD / FEA Point & Node Mapper Modal (SolidWorks STEP/IGES/DXF/SLDCRV & ANSYS CDB/INP/XML) -->
+  <div id="dxfModal" class="modal-backdrop">
+    <div class="modal" style="width:min(780px,100%)">
+      <div class="modal-head">
+        <span id="mapperTitle">CAD / FEA Hardpoint Mapper</span>
+        <button id="btnCloseDxf" class="btn btn-sm">Close</button>
+      </div>
+      <div class="modal-body">
+        <div id="dxfSummary" style="font-size:12px;color:#cfe3ff;"></div>
+        <div class="mapper-controls">
+          <label>Axis Frame:
+            <select id="mapperAxis"></select>
+          </label>
+          <label>File Units:
+            <select id="mapperUnit">
+              <option value="mm">mm</option>
+              <option value="cm">cm</option>
+              <option value="m">m</option>
+              <option value="in">in</option>
+            </select>
+          </label>
+          <input id="mapperSearch" type="text" placeholder="Filter by name / node / layer..." />
+        </div>
+        <div style="max-height:340px;overflow:auto;border:1px solid var(--border);border-radius:6px;">
+          <table class="hp-table">
+            <thead>
+              <tr>
+                <th>Assign Hardpoint</th>
+                <th style="text-align:left">Name / Source</th>
+                <th>X (→mm)</th>
+                <th>Y (→mm)</th>
+                <th>Z (→mm)</th>
+              </tr>
+            </thead>
+            <tbody id="dxfTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;align-items:center;">
+        <span id="mapperCount" style="font-size:11px;color:var(--muted);"></span>
+        <div style="display:flex;gap:8px;">
+          <button id="btnCancelMapper" class="btn">Cancel</button>
+          <button id="btnApplyDxf" class="btn btn-primary">Apply Mapped Points &amp; Analyze</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic script tags so double-clicking index.html works offline via file:// -->
+  <script src="kinematics.js"></script>
+  <script src="diagnostics.js"></script>
+  <script src="parser.js"></script>
+  <script src="cad-import.js"></script>
+  <script src="matlab-plots.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
